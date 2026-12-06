@@ -170,15 +170,33 @@ import HDrawer from 'hanser-ui/components/h-drawer';
 | append-to-body        | 是否挂载到 body                                | Boolean         | true   |
 | lock-scroll           | 打开时是否锁定页面滚动                         | Boolean         | true   |
 | z-index               | 遮罩层级                                       | Number / String | 2200   |
+| size                  | 初始高度，数字按 px，字符串可用 CSS 高度       | Number / String | 按内容 |
+| resizable             | 是否可按住标题区拖动调高或向下关闭              | Boolean         | false  |
+| fit-visual-viewport   | 软键盘弹起时贴住可视区下边，最高到可视区顶      | Boolean         | false  |
+| overlay-style         | 遮罩样式，可用 `backgroundColor` 调整深浅       | Object          | -      |
+
+```html
+<h-drawer
+    :visible.sync="visible"
+    title="回复"
+    size="50vh"
+    resizable
+    fit-visual-viewport
+    :overlay-style="{ backgroundColor: 'rgba(0, 0, 0, 0.3)' }">
+    <reply-editor />
+</h-drawer>
+```
+
+传 `size`、`resizable` 或 `fit-visual-viewport` 时，面板最高可到可用区域的 100%。`size="100%"` 可以直接铺满。拖动后的高度在本次打开期间保留，下次从 `size` 或内容高度开始。上甩或接近顶边时铺满，下甩或接近初始高度时回到初始高度。低于初始高度继续往下拉超过 72px，或在初始高度往下甩时，请求关闭。标题里的按钮等交互元素仍按原方式操作。
 
 插槽：`head`（替换标题区，标题和按钮可以一起放）、默认内容。
 
 | 事件           | 说明                                                               | 回调参数                        |
 | -------------- | ------------------------------------------------------------------ | ------------------------------- |
-| update:visible | 点遮罩或按 Esc 请求关闭                                            | false                           |
+| update:visible | 请求关闭                                                           | false                           |
 | open           | 打开时触发                                                         | -                               |
 | opened         | 打开动画结束、焦点落好后触发                                       | -                               |
-| close          | 点遮罩或按 Esc 请求关闭时触发，外面改 `visible` 不触发，和弹窗一致 | 关闭来源：`overlay` 或 `escape` |
+| close          | 抽屉请求关闭时触发，外面改 `visible` 不触发                         | 关闭来源：`overlay`、`escape`、`drag` |
 | closed         | 关闭动画结束后触发                                                 | -                               |
 
 - 打开后焦点落到面板里带 `autofocus` 或 `data-autofocus` 的元素，没有就落在面板上；Tab 在面板内循环。

@@ -34,6 +34,16 @@
     border-radius: 16px 16px 0 0;
 }
 
+.h-drawer__mask--sized {
+    overflow: hidden;
+}
+
+.h-drawer__mask--sized .h-drawer__panel {
+    box-sizing: border-box;
+    height: var(--h-drawer-resized-size, var(--h-drawer-size, auto));
+    max-height: 100%;
+}
+
 .h-drawer__head {
     display: flex;
     flex: none;
@@ -41,6 +51,24 @@
     min-height: 52px;
     padding: 4px 8px 0 20px;
     box-sizing: border-box;
+}
+
+.h-drawer__head--resizable {
+    position: relative;
+    touch-action: none;
+    user-select: none;
+}
+
+.h-drawer__grip {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    background-color: var(--theme-surface-border-color);
+    pointer-events: none;
 }
 
 .h-drawer__title {

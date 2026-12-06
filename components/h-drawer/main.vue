@@ -6,19 +6,29 @@
                 v-if="visible"
                 ref="mask"
                 class="h-drawer__mask"
-                :class="`h-drawer__mask--${direction}`"
-                :style="{ zIndex }"
+                :class="[
+                    `h-drawer__mask--${direction}`,
+                    { 'h-drawer__mask--sized': size !== undefined || resizable || fitVisualViewport }
+                ]"
+                :style="[overlayStyle, { zIndex }]"
                 @mousedown.self.prevent="onMaskDown"
                 @touchmove.self.prevent>
                 <div
                     ref="panel"
                     class="h-drawer__panel"
+                    :style="size === undefined ? null : { '--h-drawer-size': panelSize }"
                     role="dialog"
                     aria-modal="true"
                     :aria-label="ariaLabel || null"
                     :aria-labelledby="!ariaLabel && (title || $slots.head) ? headId : null"
                     tabindex="-1">
-                    <div v-if="title || $slots.head" :id="headId" class="h-drawer__head">
+                    <div
+                        v-if="title || $slots.head || resizable"
+                        ref="head"
+                        :id="headId"
+                        class="h-drawer__head"
+                        :class="{ 'h-drawer__head--resizable': resizable }">
+                        <span v-if="resizable" class="h-drawer__grip" aria-hidden="true"></span>
                         <slot name="head">
                             <span class="h-drawer__title">{{ title }}</span>
                         </slot>
@@ -111,9 +121,16 @@ export default {
         zIndex: {
             type: [Number, String],
             default: 2200
-        }
+        },
+        size: [Number, String],
+        resizable: Boolean,
+        fitVisualViewport: Boolean,
+        overlayStyle: Object
     },
     computed: {
+        panelSize() {
+            return typeof this.size === 'number' ? `${this.size}px` : this.size;
+        },
         headId() {
             return `h-drawer-head-${this._uid}`;
         }
@@ -122,13 +139,18 @@ export default {
         visible(value) {
             if (value) this.activate();
             else this.release(true);
-        }
+        },
+        size: 'refreshMotion',
+        resizable: 'refreshMotion',
+        fitVisualViewport: 'refreshMotion'
     },
     created() {
         this.active = false;
         this.locked = false;
         this.lastActive = null;
         this.lastAreas = [];
+        this.motionVersion = 0;
+        this.stopMotion = null;
     },
     mounted() {
         if (this.visible) this.activate();
@@ -157,6 +179,7 @@ export default {
         release(restoreFocus) {
             if (!this.active) return;
             this.active = false;
+            this.releaseMotion(true);
             const index = openedStack.indexOf(this);
             if (index > -1) openedStack.splice(index, 1);
             document.removeEventListener('keydown', this.onKeydown);
@@ -191,6 +214,7 @@ export default {
         },
         // 挪到 body 会把里面所有滚动位置清零（滚轮、时间列开场已经滚到选中项），挪完照原样滚回去
         onEnter(el) {
+            this.refreshMotion();
             if (!this.appendToBody || el.parentNode === document.body) return;
             const kept = [...el.querySelectorAll('*')]
                 .filter((node) => node.scrollTop || node.scrollLeft)
@@ -199,6 +223,25 @@ export default {
             kept.forEach(([node, top, left]) => {
                 node.scrollTop = top;
                 node.scrollLeft = left;
+            });
+        },
+        releaseMotion(preserveStyles) {
+            this.motionVersion++;
+            if (this.stopMotion) this.stopMotion(preserveStyles);
+            this.stopMotion = null;
+        },
+        async refreshMotion() {
+            this.releaseMotion();
+            if (!this.visible || (!this.resizable && !this.fitVisualViewport)) return;
+            const version = this.motionVersion;
+            const { attachMotion } = await import('./motion');
+            if (!this.visible || version !== this.motionVersion || !this.$refs.panel) return;
+            this.stopMotion = attachMotion({
+                mask: this.$refs.mask,
+                panel: this.$refs.panel,
+                head: this.resizable ? this.$refs.head : null,
+                fitViewport: this.fitVisualViewport,
+                close: () => this.requestClose('drag')
             });
         },
         onAfterEnter() {
