@@ -31,6 +31,20 @@ test('slow pull closes only beyond the dismissal threshold', async () => {
     assert.equal(releaseSize({ ...start, pull: 73, samples }, 130), 'close');
 });
 
+test('tapping a temporarily clamped drawer does not store a full-screen height', async () => {
+    const { releaseSize } = await motion;
+    const samples = [sample(0, 24)];
+    assert.equal(releaseSize({ height: 300, min: 300, max: 300, pull: 0, samples }, 100), undefined);
+    assert.equal(releaseSize({ ...start, height: 830, samples }, 100), undefined);
+});
+
+test('a downward fling from near the top takes precedence over snapping to full height', async () => {
+    const { releaseSize } = await motion;
+    const samples = [sample(0, 24), sample(25, 44)];
+    assert.equal(releaseSize({ ...start, height: 824, samples }, 30), '');
+    assert.equal(releaseSize({ ...start, height: 824, samples }, 100), '100%');
+});
+
 test('viewport listeners track both the size and offset and are released on close', async (t) => {
     const { attachMotion } = await motion;
     const viewport = new EventTarget();

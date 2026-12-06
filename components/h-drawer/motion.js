@@ -12,8 +12,11 @@ export function releaseSize({ height, min, max, pull, samples }, time) {
         ? (last.y - first.y) / (last.time - first.time)
         : 0;
     if (pull > DISMISS_DISTANCE || (speed > FLING_SPEED && height <= min + 1)) return 'close';
-    if (speed < -FLING_SPEED || height >= max - SNAP_DISTANCE) return '100%';
-    if (speed > FLING_SPEED || height <= min + SNAP_DISTANCE) return '';
+    if (samples.length === 1 || min === max) return undefined;
+    if (speed < -FLING_SPEED) return '100%';
+    if (speed > FLING_SPEED) return '';
+    if (height >= max - SNAP_DISTANCE) return '100%';
+    if (height <= min + SNAP_DISTANCE) return '';
     return `${height}px`;
 }
 
@@ -40,12 +43,11 @@ export function attachMotion({ mask, panel, head, fitViewport, close }) {
         const start = panel.offsetHeight;
         panel.style.removeProperty(SIZE);
         const min = Math.min(start, panel.offsetHeight);
+        panel.style.setProperty(SIZE, previousSize);
         drag = {
             id: event.pointerId, startY: event.clientY, start, min, max, previousSize,
             height: start, pull: 0, samples: [{ time: event.timeStamp, y: event.clientY }]
         };
-        panel.style.setProperty(SIZE, '100%');
-        panel.style.transform = `translateY(${max - start}px)`;
         head.setPointerCapture(event.pointerId);
         head.addEventListener('pointermove', moveDrag);
         head.addEventListener('pointerup', finishDrag);
@@ -55,6 +57,10 @@ export function attachMotion({ mask, panel, head, fitViewport, close }) {
 
     function moveDrag(event) {
         if (event.pointerId !== drag.id) return;
+        if (drag.samples.length === 1) {
+            if (event.clientY === drag.startY) return;
+            panel.style.setProperty(SIZE, '100%');
+        }
         const want = drag.start - (event.clientY - drag.startY);
         drag.height = Math.max(drag.min, Math.min(drag.max, want));
         drag.pull = Math.max(0, drag.min - want);
@@ -87,6 +93,7 @@ export function attachMotion({ mask, panel, head, fitViewport, close }) {
         const { height, pull } = drag;
         const size = releaseSize(drag, event.timeStamp);
         endDrag();
+        if (size === undefined) return;
         if (size === 'close') {
             close();
             return;
