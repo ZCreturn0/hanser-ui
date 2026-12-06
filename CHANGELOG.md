@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [1.11.0](https://github.com/ZCreturn0/hanser-ui/compare/v1.10.0...v1.11.0) (2026-12-06)
+
+
+### Features
+
+* 底部抽屉支持拖动、铺满与键盘适配 ([fc4bced](https://github.com/ZCreturn0/hanser-ui/commit/fc4bced605838853f59e79cafec6a2234ca69721))
+
+
+### Bug Fixes
+
+* 从满屏甩回默认高度不误关抽屉 ([a71da48](https://github.com/ZCreturn0/hanser-ui/commit/a71da48d8c2dacd987f366060188cd47a4a8a437))
+* 保留轻点抽屉尺寸并优先处理甩动方向 ([6aa296f](https://github.com/ZCreturn0/hanser-ui/commit/6aa296f8c3ac2498e0445f82e273eac7fb8b38e4))
+
 ## [1.10.0](https://github.com/ZCreturn0/hanser-ui/compare/v1.9.0...v1.10.0) (2026-10-27)
 
 
