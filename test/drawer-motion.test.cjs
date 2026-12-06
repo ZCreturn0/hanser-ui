@@ -6,7 +6,7 @@ const test = require('node:test');
 const source = readFileSync(path.join(__dirname, '../components/h-drawer/motion.js'), 'utf8');
 const motion = import(`data:text/javascript,${encodeURIComponent(source)}`);
 
-const start = { height: 422, min: 422, max: 844, pull: 0 };
+const start = { start: 422, height: 422, min: 422, max: 844, pull: 0 };
 const sample = (time, y) => ({ time, y });
 
 test('stopped drag keeps the height unless it reaches a snap point', async () => {
@@ -43,6 +43,13 @@ test('a downward fling from near the top takes precedence over snapping to full 
     const samples = [sample(0, 24), sample(25, 44)];
     assert.equal(releaseSize({ ...start, height: 824, samples }, 30), '');
     assert.equal(releaseSize({ ...start, height: 824, samples }, 100), '100%');
+});
+
+test('a fast drag from full height landing at the default height does not close', async () => {
+    const { releaseSize } = await motion;
+    const samples = [sample(0, 24), sample(80, 446)];
+    assert.equal(releaseSize({ ...start, start: 844, samples }, 90), '');
+    assert.equal(releaseSize({ ...start, start: 844, pull: 73, samples }, 90), 'close');
 });
 
 test('viewport listeners track both the size and offset and are released on close', async (t) => {

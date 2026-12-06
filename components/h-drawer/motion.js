@@ -5,13 +5,14 @@ const SNAP_DISTANCE = 40;
 const DISMISS_DISTANCE = 72;
 const SIZE = '--h-drawer-resized-size';
 
-export function releaseSize({ height, min, max, pull, samples }, time) {
+export function releaseSize({ start, height, min, max, pull, samples }, time) {
     const first = samples[0];
     const last = samples[samples.length - 1];
     const speed = time - last.time <= PAUSE && last.time > first.time
         ? (last.y - first.y) / (last.time - first.time)
         : 0;
-    if (pull > DISMISS_DISTANCE || (speed > FLING_SPEED && height <= min + 1)) return 'close';
+    const flingFromDefault = speed > FLING_SPEED && start <= min + 1 && height <= min + 1;
+    if (pull > DISMISS_DISTANCE || flingFromDefault) return 'close';
     if (samples.length === 1 || min === max) return undefined;
     if (speed < -FLING_SPEED) return '100%';
     if (speed > FLING_SPEED) return '';
