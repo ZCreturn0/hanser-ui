@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.11.1](https://github.com/ZCreturn0/hanser-ui/compare/v1.11.0...v1.11.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* 拖动抽屉时保持底栏贴底 ([77ceb97](https://github.com/ZCreturn0/hanser-ui/commit/77ceb9787acab214a9af9f5a3a82917c0afa7b14))
+
 ## [1.11.0](https://github.com/ZCreturn0/hanser-ui/compare/v1.10.0...v1.11.0) (2026-12-06)
 
 
