@@ -58,14 +58,12 @@ export function attachMotion({ mask, panel, head, fitViewport, close }) {
 
     function moveDrag(event) {
         if (event.pointerId !== drag.id) return;
-        if (drag.samples.length === 1) {
-            if (event.clientY === drag.startY) return;
-            panel.style.setProperty(SIZE, '100%');
-        }
+        if (drag.samples.length === 1 && event.clientY === drag.startY) return;
         const want = drag.start - (event.clientY - drag.startY);
         drag.height = Math.max(drag.min, Math.min(drag.max, want));
         drag.pull = Math.max(0, drag.min - want);
-        panel.style.transform = `translateY(${drag.max - drag.height + drag.pull}px)`;
+        panel.style.setProperty(SIZE, `${drag.height}px`);
+        panel.style.transform = drag.pull ? `translateY(${drag.pull}px)` : '';
         drag.samples.push({ time: event.timeStamp, y: event.clientY });
         while (drag.samples.length > 2 && event.timeStamp - drag.samples[0].time > FLING_WINDOW) {
             drag.samples.shift();
@@ -100,9 +98,12 @@ export function attachMotion({ mask, panel, head, fitViewport, close }) {
             return;
         }
         panel.style.setProperty(SIZE, size);
-        const offset = panel.offsetHeight - height + pull;
-        if (offset && panel.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            animation = panel.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }], {
+        const targetHeight = panel.offsetHeight;
+        if ((targetHeight !== height || pull) && panel.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            animation = panel.animate([
+                { height: `${height}px`, transform: pull ? `translateY(${pull}px)` : 'none' },
+                { height: `${targetHeight}px`, transform: 'none' }
+            ], {
                 duration: 220,
                 easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
             });

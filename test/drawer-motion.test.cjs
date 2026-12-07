@@ -52,6 +52,86 @@ test('a fast drag from full height landing at the default height does not close'
     assert.equal(releaseSize({ ...start, start: 844, pull: 73, samples }, 90), 'close');
 });
 
+async function drawer(t, initialSize = '') {
+    const { attachMotion } = await motion;
+    const sizeProperty = '--h-drawer-resized-size';
+    const properties = new Map([[sizeProperty, initialSize]]);
+    const panel = {
+        style: {
+            getPropertyValue: (name) => properties.get(name) || '',
+            setProperty: (name, value) => properties.set(name, value),
+            removeProperty(name) {
+                properties.delete(name);
+                delete this[name];
+            }
+        },
+        get offsetHeight() {
+            const size = this.style.getPropertyValue(sizeProperty);
+            return size === '100%' ? 844 : parseInt(size, 10) || 422;
+        },
+        animate: t.mock.fn(() => ({ cancel() {} }))
+    };
+    const head = Object.assign(new EventTarget(), {
+        closest: () => null,
+        setPointerCapture() {},
+        hasPointerCapture: () => false
+    });
+    const close = t.mock.fn();
+    global.window = { matchMedia: () => ({ matches: false }) };
+    const stop = attachMotion({ mask: { clientHeight: 844 }, panel, head, close });
+    t.after(() => {
+        stop();
+        delete global.window;
+    });
+    function pointer(type, y, time) {
+        const event = Object.assign(new Event(type, { cancelable: true }), {
+            button: 0, isPrimary: true, pointerId: 1, clientY: y
+        });
+        Object.defineProperty(event, 'timeStamp', { value: time });
+        head.dispatchEvent(event);
+    }
+    return { panel, close, pointer };
+}
+
+for (const [name, size, startY, endY, height] of [
+    ['half to taller', '', 450, 250, 622],
+    ['full to shorter', '100%', 24, 224, 644]
+]) {
+    test(`dragging ${name} resizes the panel without moving its bottom edge`, async (t) => {
+        const { panel, close, pointer } = await drawer(t, size);
+        pointer('pointerdown', startY, 10);
+        pointer('pointermove', endY, 100);
+        assert.equal(panel.offsetHeight, height);
+        assert.equal(panel.style.transform || '', '');
+        pointer('pointerup', endY, 200);
+        assert.equal(panel.offsetHeight, height);
+        assert.equal(panel.animate.mock.calls.length, 0);
+        assert.equal(close.mock.calls.length, 0);
+    });
+}
+
+test('snapping to full height interpolates the height with the bottom edge anchored', async (t) => {
+    const { panel, pointer } = await drawer(t);
+    pointer('pointerdown', 450, 10);
+    pointer('pointermove', 50, 100);
+    pointer('pointerup', 50, 200);
+    assert.equal(panel.offsetHeight, 844);
+    assert.deepEqual(panel.animate.mock.calls[0].arguments[0], [
+        { height: '822px', transform: 'none' },
+        { height: '844px', transform: 'none' }
+    ]);
+});
+
+test('pulling below the default height still moves the panel and can dismiss it', async (t) => {
+    const { panel, close, pointer } = await drawer(t);
+    pointer('pointerdown', 450, 10);
+    pointer('pointermove', 523, 100);
+    assert.equal(panel.offsetHeight, 422);
+    assert.equal(panel.style.transform, 'translateY(73px)');
+    pointer('pointerup', 523, 200);
+    assert.equal(close.mock.calls.length, 1);
+});
+
 test('viewport listeners track both the size and offset and are released on close', async (t) => {
     const { attachMotion } = await motion;
     const viewport = new EventTarget();
