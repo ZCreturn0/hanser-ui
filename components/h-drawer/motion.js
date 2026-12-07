@@ -25,11 +25,19 @@ export function attachMotion({ mask, panel, head, fitViewport, close }) {
     const visualViewport = fitViewport && window.visualViewport;
     let drag;
     let animation;
+    let viewportHeight;
 
     function updateViewport() {
-        if (drag && Math.abs(visualViewport.height - drag.max) > 1) endDrag();
-        mask.style.top = `${visualViewport.offsetTop}px`;
-        mask.style.height = `${visualViewport.height}px`;
+        const { height, offsetTop } = visualViewport;
+        if (drag && Math.abs(height - drag.max) > 1) endDrag();
+        if (animation && height !== viewportHeight) {
+            // 吸附动画的像素终点已过期，剩余高度由已提交的尺寸和遮罩决定。
+            animation.cancel();
+            animation = null;
+        }
+        viewportHeight = height;
+        mask.style.top = `${offsetTop}px`;
+        mask.style.height = `${height}px`;
         mask.style.bottom = 'auto';
     }
 

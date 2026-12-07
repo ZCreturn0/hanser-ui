@@ -52,10 +52,17 @@ test('a fast drag from full height landing at the default height does not close'
     assert.equal(releaseSize({ ...start, start: 844, pull: 73, samples }, 90), 'close');
 });
 
-async function drawer(t, initialSize = '') {
+async function drawer(t, initialSize = '', { visualViewport, reducedMotion = false } = {}) {
     const { attachMotion } = await motion;
     const sizeProperty = '--h-drawer-resized-size';
     const properties = new Map([[sizeProperty, initialSize]]);
+    const mask = {
+        style: {},
+        get clientHeight() {
+            return visualViewport?.height ?? 844;
+        }
+    };
+    const cancelAnimation = t.mock.fn();
     const panel = {
         style: {
             getPropertyValue: (name) => properties.get(name) || '',
@@ -67,9 +74,9 @@ async function drawer(t, initialSize = '') {
         },
         get offsetHeight() {
             const size = this.style.getPropertyValue(sizeProperty);
-            return size === '100%' ? 844 : parseInt(size, 10) || 422;
+            return size === '100%' ? mask.clientHeight : Math.min(mask.clientHeight, parseInt(size, 10) || 422);
         },
-        animate: t.mock.fn(() => ({ cancel() {} }))
+        animate: t.mock.fn(() => ({ cancel: cancelAnimation }))
     };
     const head = Object.assign(new EventTarget(), {
         closest: () => null,
@@ -77,10 +84,10 @@ async function drawer(t, initialSize = '') {
         hasPointerCapture: () => false
     });
     const close = t.mock.fn();
-    global.window = { matchMedia: () => ({ matches: false }) };
-    const stop = attachMotion({ mask: { clientHeight: 844 }, panel, head, close });
+    global.window = { visualViewport, matchMedia: () => ({ matches: reducedMotion }) };
+    const stop = attachMotion({ mask, panel, head, close, fitViewport: !!visualViewport });
     t.after(() => {
-        stop();
+        stop(true);
         delete global.window;
     });
     function pointer(type, y, time) {
@@ -90,7 +97,7 @@ async function drawer(t, initialSize = '') {
         Object.defineProperty(event, 'timeStamp', { value: time });
         head.dispatchEvent(event);
     }
-    return { panel, close, pointer };
+    return { panel, close, pointer, cancelAnimation };
 }
 
 for (const [name, size, startY, endY, height] of [
@@ -120,6 +127,34 @@ test('snapping to full height interpolates the height with the bottom edge ancho
         { height: '822px', transform: 'none' },
         { height: '844px', transform: 'none' }
     ]);
+});
+
+for (const newHeight of [844, 480]) {
+    test(`the snap settles against a changing viewport height of ${newHeight}`, async (t) => {
+        const visualViewport = Object.assign(new EventTarget(), { height: 544, offsetTop: 0 });
+        const { panel, pointer, cancelAnimation } = await drawer(t, '', { visualViewport });
+        pointer('pointerdown', 146, 10);
+        pointer('pointermove', 50, 100);
+        pointer('pointerup', 50, 200);
+        assert.equal(panel.animate.mock.calls[0].arguments[0][1].height, '544px');
+        visualViewport.offsetTop = 10;
+        visualViewport.dispatchEvent(new Event('scroll'));
+        visualViewport.dispatchEvent(new Event('resize'));
+        assert.equal(cancelAnimation.mock.calls.length, 0);
+        visualViewport.height = newHeight;
+        visualViewport.dispatchEvent(new Event('resize'));
+        assert.equal(cancelAnimation.mock.calls.length, 1);
+        assert.equal(panel.offsetHeight, newHeight);
+    });
+}
+
+test('reduced motion settles the height without starting a snap animation', async (t) => {
+    const { panel, pointer } = await drawer(t, '', { reducedMotion: true });
+    pointer('pointerdown', 450, 10);
+    pointer('pointermove', 50, 100);
+    pointer('pointerup', 50, 200);
+    assert.equal(panel.offsetHeight, 844);
+    assert.equal(panel.animate.mock.calls.length, 0);
 });
 
 test('pulling below the default height still moves the panel and can dismiss it', async (t) => {
