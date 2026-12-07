@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file. See [standa
 ### Bug Fixes
 
 * 拖动抽屉时保持底栏贴底 ([77ceb97](https://github.com/ZCreturn0/hanser-ui/commit/77ceb9787acab214a9af9f5a3a82917c0afa7b14))
+* 可视区变高或变矮时结束抽屉吸附动画 ([14c06db](https://github.com/ZCreturn0/hanser-ui/commit/14c06db88d388d7f09e6f8e20f769f93ee92fd34))
 
 ## [1.11.0](https://github.com/ZCreturn0/hanser-ui/compare/v1.10.0...v1.11.0) (2026-12-06)
 
