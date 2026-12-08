@@ -1,5 +1,9 @@
 # hanser弹幕组UI库（Vue版）
 
+[![npm version][npm-version-src]][npm-version-href]
+[![npm downloads][npm-downloads-src]][npm-downloads-href]
+[![vue][vue-src]][npm-version-href]
+
 1. 命名规范
 
     1.1 所有组件名必须以 **`h-`** 开头
@@ -36,3 +40,11 @@
 4. [使用文档](doc.md)
 
 5. [主题色增加文档](./theme/readme.md)
+
+<!-- Badges -->
+
+[npm-version-src]: https://img.shields.io/npm/v/hanser-ui?style=flat&colorA=080f12&colorB=1fa669
+[npm-version-href]: https://www.npmjs.com/package/hanser-ui
+[npm-downloads-src]: https://img.shields.io/npm/dm/hanser-ui?style=flat&colorA=080f12&colorB=1fa669
+[npm-downloads-href]: https://www.npmjs.com/package/hanser-ui
+[vue-src]: https://img.shields.io/badge/vue-2.x-1fa669?style=flat&labelColor=080f12
